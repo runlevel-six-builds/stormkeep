@@ -52,6 +52,47 @@ func TestFeelsLike(t *testing.T) {
 	}
 }
 
+func TestDewPointClampsRHOver100(t *testing.T) {
+	tests := []struct{ t, rh float64 }{
+		{20, 100.5},
+		{20, 104},
+		{0, 103},
+		{-10, 110},
+		{35, 101},
+		{30, 150},
+	}
+	for _, tt := range tests {
+		got, want := DewPoint(tt.t, tt.rh), DewPoint(tt.t, 100)
+		if got != want {
+			t.Errorf("DewPoint(%v, %v) = %v, want %v (as at 100%%)", tt.t, tt.rh, got, want)
+		}
+		if got > tt.t+1e-9 {
+			t.Errorf("DewPoint(%v, %v) = %v exceeds the air temperature", tt.t, tt.rh, got)
+		}
+	}
+}
+
+func TestFeelsLikeClampsRHOver100(t *testing.T) {
+	tests := []struct{ t, rh, ws float64 }{
+		{32, 104, 0},  // hot reading, overshooting sensor
+		{27, 102, 1},  // just into heat-index range (80.6°F)
+		{40, 120, 0},  // very hot
+		{-5, 105, 10}, // wind chill ignores RH anyway
+	}
+	for _, tt := range tests {
+		got, want := FeelsLike(tt.t, tt.rh, tt.ws), FeelsLike(tt.t, 100, tt.ws)
+		if got != want {
+			t.Errorf("FeelsLike(%v, %v, %v) = %v, want %v (as at 100%%)", tt.t, tt.rh, tt.ws, got, want)
+		}
+	}
+	if FeelsLike(32, 99, 0) == FeelsLike(32, 100, 0) {
+		t.Error("RH below 100 should still affect the heat index")
+	}
+	if got := FeelsLike(32, math.NaN(), 0); got != 32 {
+		t.Errorf("NaN RH when hot: got %v, want the air temperature", got)
+	}
+}
+
 func TestSeaLevel(t *testing.T) {
 	if got := SeaLevel(1000, 0, 20); got != 1000 {
 		t.Errorf("altitude 0 should be unchanged, got %v", got)
