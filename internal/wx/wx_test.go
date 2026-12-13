@@ -69,3 +69,38 @@ func TestSeaLevel(t *testing.T) {
 		t.Error("a missing temperature should fall back, not give NaN")
 	}
 }
+
+func TestDewPointClampsRHOver100(t *testing.T) {
+	tests := []struct{ t, rh float64 }{
+		{20, 101},
+		{25, 104},
+		{0, 102.5},
+		{-10, 105},
+		{35, 110},
+	}
+	for _, tt := range tests {
+		got, want := DewPoint(tt.t, tt.rh), DewPoint(tt.t, 100)
+		if got != want {
+			t.Errorf("DewPoint(%v, %v) = %v, want %v (as at 100%%)", tt.t, tt.rh, got, want)
+		}
+		if got > tt.t+1e-9 {
+			t.Errorf("DewPoint(%v, %v) = %v exceeds the air temperature", tt.t, tt.rh, got)
+		}
+	}
+}
+
+func TestFeelsLikeClampsRHOver100(t *testing.T) {
+	tests := []struct{ tempC, rh, ws float64 }{
+		{30, 104, 0},  // hot, near saturation: heat index
+		{28, 101, 0},  // the low-temperature humid adjustment range
+		{40, 110, 2},  // very hot
+		{-5, 103, 10}, // wind chill ignores humidity anyway
+		{15, 102, 1},  // mild: air temperature
+	}
+	for _, tt := range tests {
+		got, want := FeelsLike(tt.tempC, tt.rh, tt.ws), FeelsLike(tt.tempC, 100, tt.ws)
+		if got != want {
+			t.Errorf("FeelsLike(%v, %v, %v) = %v, want %v (as at 100%%)", tt.tempC, tt.rh, tt.ws, got, want)
+		}
+	}
+}
