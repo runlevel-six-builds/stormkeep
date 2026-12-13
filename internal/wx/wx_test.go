@@ -25,6 +25,40 @@ func TestDewPoint(t *testing.T) {
 	}
 }
 
+func TestDewPointClampsRH(t *testing.T) {
+	tests := []struct{ t, rh float64 }{
+		{-10, 101},
+		{0, 103},
+		{20, 104},
+		{30, 100.5},
+		{40, 110},
+	}
+	for _, tt := range tests {
+		got, want := DewPoint(tt.t, tt.rh), DewPoint(tt.t, 100)
+		if got != want {
+			t.Errorf("DewPoint(%v, %v) = %v, want %v (as at 100%%)", tt.t, tt.rh, got, want)
+		}
+		if got > tt.t+1e-9 {
+			t.Errorf("DewPoint(%v, %v) = %v exceeds the air temperature", tt.t, tt.rh, got)
+		}
+	}
+}
+
+func TestFeelsLikeClampsRH(t *testing.T) {
+	tests := []struct{ tempC, rh, ws float64 }{
+		{27, 104, 0}, // hot, near saturation (rh > 85 adjustment range)
+		{32, 102, 0},
+		{38, 110, 2},
+		{5, 104, 8}, // wind chill: rh unused, still the same
+	}
+	for _, tt := range tests {
+		got, want := FeelsLike(tt.tempC, tt.rh, tt.ws), FeelsLike(tt.tempC, 100, tt.ws)
+		if got != want {
+			t.Errorf("FeelsLike(%v, %v, %v) = %v, want %v (as at 100%%)", tt.tempC, tt.rh, tt.ws, got, want)
+		}
+	}
+}
+
 // Expected values from the NWS heat index and wind chill tables, in °F.
 func TestFeelsLike(t *testing.T) {
 	f := func(c float64) float64 { return c*9/5 + 32 }

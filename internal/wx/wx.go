@@ -14,6 +14,7 @@ func DewPoint(tempC, rh float64) float64 {
 	if math.IsNaN(tempC) || math.IsNaN(rh) || rh <= 0 {
 		return math.NaN()
 	}
+	rh = clampRH(rh)
 	const a, b = 17.625, 243.04
 	g := math.Log(rh/100) + a*tempC/(b+tempC)
 	return b * g / (a - g)
@@ -31,7 +32,7 @@ func FeelsLike(tempC, rh, windMS float64) float64 {
 	mph := windMS * 2.2369362920544
 	switch {
 	case f >= 80 && !math.IsNaN(rh):
-		return fToC(heatIndexF(f, rh))
+		return fToC(heatIndexF(f, clampRH(rh)))
 	case f <= 50 && mph > 3:
 		return fToC(35.74 + 0.6215*f - 35.75*math.Pow(mph, 0.16) + 0.4275*f*math.Pow(mph, 0.16))
 	default:
@@ -71,6 +72,15 @@ func SeaLevel(stationHPa, altitudeM, tempC float64) float64 {
 	}
 	const lapse = 0.0065 // K/m
 	return stationHPa * math.Pow(1-lapse*altitudeM/(tempC+lapse*altitudeM+273.15), -5.257)
+}
+
+// clampRH caps a relative humidity at 100%. Sensors overshoot by a few percent
+// near saturation, and anything above 100 is physically impossible.
+func clampRH(rh float64) float64 {
+	if rh > 100 {
+		return 100
+	}
+	return rh
 }
 
 func cToF(c float64) float64 { return c*9/5 + 32 }
