@@ -69,3 +69,65 @@ func TestSeaLevel(t *testing.T) {
 		t.Error("a missing temperature should fall back, not give NaN")
 	}
 }
+
+// Sensors overshoot 100% near saturation; anything over 100 is treated as 100,
+// so the dew point never exceeds the air temperature.
+func TestDewPointClampsRHOver100(t *testing.T) {
+	tests := []struct{ t, rh float64 }{
+		{20, 100.5},
+		{20, 104},
+		{0, 103},
+		{-10, 101},
+		{30, 110},
+		{35, math.Inf(1)},
+	}
+	for _, tt := range tests {
+		got, want := DewPoint(tt.t, tt.rh), DewPoint(tt.t, 100)
+		if got != want {
+			t.Errorf("DewPoint(%v, %v) = %v, want DewPoint(%v, 100) = %v", tt.t, tt.rh, got, tt.t, want)
+		}
+		if got > tt.t+1e-9 {
+			t.Errorf("DewPoint(%v, %v) = %v, above the air temperature", tt.t, tt.rh, got)
+		}
+	}
+}
+
+func TestFeelsLikeClampsRHOver100(t *testing.T) {
+	c := func(f float64) float64 { return (f - 32) * 5 / 9 }
+	tests := []struct {
+		name      string
+		tempC, rh float64
+	}{
+		{"hot 90F at 104%", c(90), 104},
+		{"hot 84F at 101%", c(84), 101}, // the NWS high-humidity adjustment range
+		{"hot 100F at 110%", c(100), 110},
+		{"cold and windy at 103%", c(30), 103},
+		{"mild at 102%", c(65), 102},
+	}
+	for _, tt := range tests {
+		got, want := FeelsLike(tt.tempC, tt.rh, 0), FeelsLike(tt.tempC, 100, 0)
+		if got != want {
+			t.Errorf("%s: FeelsLike = %v, want %v (as at 100%%)", tt.name, got, want)
+		}
+	}
+}
+
+// Values at or below 100 are untouched by the clamp.
+func TestClampRH(t *testing.T) {
+	for _, rh := range []float64{-5, 0, 0.1, 50, 99.9, 100} {
+		if got := clampRH(rh); got != rh {
+			t.Errorf("clampRH(%v) = %v, want unchanged", rh, got)
+		}
+	}
+	for _, rh := range []float64{100.1, 104, 150, math.Inf(1)} {
+		if got := clampRH(rh); got != 100 {
+			t.Errorf("clampRH(%v) = %v, want 100", rh, got)
+		}
+	}
+	if !math.IsNaN(clampRH(math.NaN())) {
+		t.Error("clampRH(NaN) should stay NaN")
+	}
+	if !math.IsNaN(DewPoint(20, math.NaN())) || !math.IsNaN(DewPoint(math.NaN(), 104)) {
+		t.Error("NaN inputs should still give NaN")
+	}
+}

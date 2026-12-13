@@ -10,10 +10,12 @@ import "math"
 // DewPoint returns the dew point in °C for a temperature in °C and relative
 // humidity in percent, by the Magnus formula (Alduchov and Eskridge
 // coefficients), good to a few tenths of a degree over normal weather.
+// Humidity over 100% (sensor overshoot near saturation) is treated as 100%.
 func DewPoint(tempC, rh float64) float64 {
 	if math.IsNaN(tempC) || math.IsNaN(rh) || rh <= 0 {
 		return math.NaN()
 	}
+	rh = clampRH(rh)
 	const a, b = 17.625, 243.04
 	g := math.Log(rh/100) + a*tempC/(b+tempC)
 	return b * g / (a - g)
@@ -22,11 +24,13 @@ func DewPoint(tempC, rh float64) float64 {
 // FeelsLike returns the apparent temperature in °C: the US National Weather
 // Service heat index when it is hot and humid enough for that to apply, its
 // wind chill when it is cold and windy enough, and the air temperature
-// otherwise. windMS is the average wind in m/s.
+// otherwise. windMS is the average wind in m/s. Humidity over 100% is
+// treated as 100%.
 func FeelsLike(tempC, rh, windMS float64) float64 {
 	if math.IsNaN(tempC) {
 		return math.NaN()
 	}
+	rh = clampRH(rh)
 	f := cToF(tempC)
 	mph := windMS * 2.2369362920544
 	switch {
@@ -71,6 +75,16 @@ func SeaLevel(stationHPa, altitudeM, tempC float64) float64 {
 	}
 	const lapse = 0.0065 // K/m
 	return stationHPa * math.Pow(1-lapse*altitudeM/(tempC+lapse*altitudeM+273.15), -5.257)
+}
+
+// clampRH limits a relative humidity to at most 100%: sensors can overshoot
+// by a few percent near saturation, and air cannot hold more than saturates
+// it. NaN and values at or below 100 pass through unchanged.
+func clampRH(rh float64) float64 {
+	if rh > 100 {
+		return 100
+	}
+	return rh
 }
 
 func cToF(c float64) float64 { return c*9/5 + 32 }
