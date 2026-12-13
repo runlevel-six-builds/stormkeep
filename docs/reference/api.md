@@ -1,6 +1,7 @@
 # HTTP API
 
-The page is built on four endpoints, which are also usable directly.
+The page is built on four endpoints, which are also usable directly; a fifth,
+`/api/version`, is for tools.
 
 Every value is in **°C, m/s, hPa, mm, mm/h and km**, whatever unit system
 the weewx database uses; the page converts for display. A missing value is
@@ -135,6 +136,12 @@ as broadcasts arrive:
 
 A comment line every 20 seconds keeps idle proxies from closing the
 connection.
+
+## `GET /api/version`
+
+The build version the server runs, as `{"version": "..."}`, so a tool can check
+what is deployed without parsing the page. Sent with `Cache-Control: no-store`,
+since a deploy changes it. Subject to `WX_ALLOW_FROM`.
 
 ## `GET /healthz`
 
