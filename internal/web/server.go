@@ -4,6 +4,7 @@ package web
 
 import (
 	"embed"
+	"encoding/json"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -112,6 +113,7 @@ func newServer(cfg Config) (*server, http.Handler) {
 	mux.HandleFunc("GET /api/history", s.handleHistory)
 	mux.HandleFunc("GET /api/stream", s.handleStream)
 	mux.HandleFunc("GET /api/almanac", s.handleAlmanac)
+	mux.HandleFunc("GET /api/version", s.handleVersion)
 	return s, s.allow(s.headers(mux))
 }
 
@@ -126,6 +128,21 @@ func (s *server) handleIndex(w http.ResponseWriter, _ *http.Request) {
 	if err != nil {
 		s.cfg.Log.Error("render index", "err", err)
 	}
+}
+
+// handleVersion tells tools which build is deployed. Not cached anywhere: a
+// deploy changes it.
+func (s *server) handleVersion(w http.ResponseWriter, _ *http.Request) {
+	body, err := json.Marshal(struct {
+		Version string `json:"version"`
+	}{s.cfg.Version})
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write(body)
 }
 
 // Static asset URLs carry the build version (?v=), so they can be cached for

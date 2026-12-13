@@ -137,6 +137,34 @@ func TestHeaders(t *testing.T) {
 	}
 }
 
+func TestVersion(t *testing.T) {
+	h, _ := newHandler(t, weewxDB(t, time.Now()), Config{Version: "v9.9.9"})
+	w := get(t, h, "/api/version", "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body)
+	}
+	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Content-Type %q", ct)
+	}
+	if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control %q", cc)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
+		t.Fatal(err)
+	}
+	if len(m) != 1 || m["version"] != "v9.9.9" {
+		t.Errorf("body %s", w.Body)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/version", nil)
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST: status %d, want 405", w.Code)
+	}
+}
+
 func decode(t *testing.T, w *httptest.ResponseRecorder) map[string]any {
 	t.Helper()
 	if w.Code != http.StatusOK {

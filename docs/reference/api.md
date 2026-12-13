@@ -136,6 +136,12 @@ as broadcasts arrive:
 A comment line every 20 seconds keeps idle proxies from closing the
 connection.
 
+## `GET /api/version`
+
+`{"version": "..."}`: the build version the server runs, the same one the
+page carries in its asset URLs. Sent with `Cache-Control: no-store`, since a
+deploy changes it.
+
 ## `GET /healthz`
 
 `ok`, always, from anywhere: it is exempt from `WX_ALLOW_FROM` because the
