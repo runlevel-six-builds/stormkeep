@@ -5,7 +5,11 @@
 // chart never shows a step where one source hands over to the other.
 package wx
 
-import "math"
+import (
+	"math"
+
+	"github.com/runlevel-six/stormkeep/internal/units"
+)
 
 // DewPoint returns the dew point in °C for a temperature in °C and relative
 // humidity in percent, by the Magnus formula (Alduchov and Eskridge
@@ -27,13 +31,13 @@ func FeelsLike(tempC, rh, windMS float64) float64 {
 	if math.IsNaN(tempC) {
 		return math.NaN()
 	}
-	f := cToF(tempC)
-	mph := windMS * 2.2369362920544
+	f := units.CToF(tempC)
+	mph := units.MSToMPH(windMS)
 	switch {
 	case f >= 80 && !math.IsNaN(rh):
-		return fToC(heatIndexF(f, rh))
+		return units.FToC(heatIndexF(f, rh))
 	case f <= 50 && mph > 3:
-		return fToC(35.74 + 0.6215*f - 35.75*math.Pow(mph, 0.16) + 0.4275*f*math.Pow(mph, 0.16))
+		return units.FToC(35.74 + 0.6215*f - 35.75*math.Pow(mph, 0.16) + 0.4275*f*math.Pow(mph, 0.16))
 	default:
 		return tempC
 	}
@@ -72,6 +76,3 @@ func SeaLevel(stationHPa, altitudeM, tempC float64) float64 {
 	const lapse = 0.0065 // K/m
 	return stationHPa * math.Pow(1-lapse*altitudeM/(tempC+lapse*altitudeM+273.15), -5.257)
 }
-
-func cToF(c float64) float64 { return c*9/5 + 32 }
-func fToC(f float64) float64 { return (f - 32) * 5 / 9 }

@@ -86,7 +86,7 @@ func scanRecord(rows interface{ Scan(...any) error }) (Record, error) {
 	if err := rows.Scan(&ts, &us, &interval, &temp, &hum, &press, &wind, &gust, &dir, &rain, &uv, &solar, &strikes); err != nil {
 		return Record{}, err
 	}
-	u := units(us)
+	u := unitSys(us)
 	return Record{
 		Time:         time.Unix(ts, 0),
 		Interval:     time.Duration(interval) * time.Minute,
@@ -160,7 +160,7 @@ func (a *Archive) RainBetween(ctx context.Context, from, to time.Time) (float64,
 			return math.NaN(), err
 		}
 		if sum.Valid {
-			total += units(us).rain(sum.Float64)
+			total += unitSys(us).rain(sum.Float64)
 		}
 	}
 	return total, rows.Err()
