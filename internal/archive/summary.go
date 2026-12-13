@@ -33,7 +33,7 @@ func (a *Archive) Summary(ctx context.Context, from, to time.Time) (Summary, err
 	if err != nil {
 		return Summary{}, err
 	}
-	u := units(us)
+	u := weewxUnits(us)
 	lo, hi := from.Unix(), to.Unix()
 
 	var s Summary
